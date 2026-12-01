@@ -143,13 +143,15 @@ class PayloadParsingTestBaseClass(TestCase, UserPromptSupport, object):
     def _container_logs_enabled(self) -> bool:
         """Whether container-operation logging is enabled.
 
-        The project's th_config.enable_container_logs, when explicitly set,
-        overrides the instance-wide ENABLE_CONTAINER_LOGS env var.
+        The project's th_config.enable_container_logs, when explicitly set, decides.
+        Otherwise container logs are disabled. Backends that still define the
+        instance-wide ENABLE_CONTAINER_LOGS setting keep honouring it as the default;
+        newer backends removed it, so it must not be read unconditionally.
         """
         override = get_th_config_value(self._safe_config(), "enable_container_logs")
         if override is not None:
             return bool(override)
-        return settings.ENABLE_CONTAINER_LOGS
+        return bool(getattr(settings, "ENABLE_CONTAINER_LOGS", False))
 
     async def chip_tool_manual_pairing_code_checksum_check(
         self, pairing_code: str, checksum_index: str
